@@ -1,5 +1,5 @@
 ---
-title: Google Cloud Platform (GCP)
+title: Google Cloud Platform (GKE)
 description: Peer Pods Helm Chart using Cloud API Adaptor (CAA) on GCP
 categories:
   - cloud-providers

@@ -43,7 +43,7 @@ The guides separate reusable CAA operations from cloud-specific configuration. F
 2. Follow one provider guide to create the cluster and configure its networking, identity, PodVM image, machine type, and Helm values:
    - [AWS (EKS)]({{< relref "aws-simple.md" >}})
    - [Azure Kubernetes Service (AKS)]({{< relref "azure-simple.md" >}})
-   - [Google Cloud Platform (GCP)]({{< relref "gcp-simple.md" >}})
+   - [Google Cloud Platform (GKE)]({{< relref "gcp-simple.md" >}})
    - [Alibaba Cloud (ACK)]({{< relref "alibaba-cloud-simple.md" >}})
 3. Use [Verify and clean up]({{< relref "verify-cleanup.md" >}}) for the shared workload test and Kubernetes cleanup. The provider guide includes the commands to verify and remove cloud resources.
 
