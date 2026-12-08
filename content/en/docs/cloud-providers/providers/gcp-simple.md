@@ -689,6 +689,28 @@ gcloud iam service-accounts add-iam-policy-binding ${GSA_EMAIL} \
 
 > **Note**: The binding uses `principal://` with the full subject (`system:serviceaccount:<namespace>:<name>`) to scope impersonation to the exact Kubernetes service account. Using `principalSet://` with only `attribute.service_account_name` would allow a service account with the same name in **any** namespace to impersonate the GSA.
 
+**Bind the Peerpod-ctrl Kubernetes Service Account (optional)**
+
+If you disabled Peerpod-ctrl (`--set resourceCtrl.enabled=false`), you can skip this step.
+
+Peerpod-ctrl reads the same `GCP_WIF_CREDENTIALS` from `peer-pods-secret`, but its
+projected service account token is issued for its own Kubernetes service account.
+Bind that service account to the same GCP service account:
+
+```bash
+export CTRL_K8S_SERVICE_ACCOUNT="peerpodctrl-controller-manager"
+
+gcloud iam service-accounts add-iam-policy-binding ${GSA_EMAIL} \
+  --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${WI_POOL_NAME}/subject/system:serviceaccount:${CAA_NAMESPACE}:${CTRL_K8S_SERVICE_ACCOUNT}" \
+  --role="roles/iam.workloadIdentityUser" \
+  --project=${GCP_PROJECT_ID}
+
+gcloud iam service-accounts add-iam-policy-binding ${GSA_EMAIL} \
+  --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${WI_POOL_NAME}/subject/system:serviceaccount:${CAA_NAMESPACE}:${CTRL_K8S_SERVICE_ACCOUNT}" \
+  --role="roles/iam.serviceAccountTokenCreator" \
+  --project=${GCP_PROJECT_ID}
+```
+
 **Save the WIF Configuration**
 
 > **Note:** Include the //iam.googleapis.com/ prefix
@@ -780,6 +802,16 @@ gcp:
     serviceAccount: "${GSA_EMAIL}"
     workloadPool: "${GKE_WORKLOAD_POOL}"
     cluster: "${PROVIDER_NAME}"
+
+# Peerpod-ctrl uses its own projected service account token. Helm does not
+# propagate the top-level WIF block into subcharts. If you deploy peerpod-ctrl,
+# uncomment the block below.
+#
+# resourceCtrl:
+#   gcp:
+#     workloadIdentityFederation:
+#       enable: true
+#       workloadPool: "${GKE_WORKLOAD_POOL}"
 EOF
 ```
 
@@ -814,6 +846,19 @@ kubectl logs -n confidential-containers-system ${CAA_POD} | grep "GCP_WIF_CREDEN
 ```
 
 The output should show `$GCP_WIF_CREDENTIALS is SET`.
+
+If Peerpod-ctrl is enabled, verify that its projected service account token is mounted:
+
+```bash
+CTRL_POD=$(kubectl get pods -n confidential-containers-system \
+  -l control-plane=controller-manager \
+  -o jsonpath='{.items[0].metadata.name}')
+
+kubectl exec -n confidential-containers-system ${CTRL_POD} \
+  -c manager -- ls -l /var/run/secrets/tokens/gcp-ksa/token
+```
+
+The command should list the `token` file.
 
 {{% /tab %}}
 
